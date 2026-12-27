@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Генератор отмазок</title>
+    <style>
+        :root {
+            --bg-page: #0E1116;
+            --bg-card: #171C24;
+            --border-color: #262E3B;
+            --text-main: #F1F5F9;
+            --text-secondary: #94A3B8;
+            --accent: #22C55E;
+            --accent-hover: #16A34A;
+            --accent-text: #0B0F14;
+            --risk-low: #22C55E;
+            --risk-med: #F59E0B;
+            --risk-high: #EF4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-page);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px 10px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 420px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        /* Chips */
+        .chips-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .chip {
+            background-color: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+
+        .chip.active {
+            background-color: var(--accent);
+            color: var(--accent-text);
+            border-color: var(--accent);
+            font-weight: 600;
+        }
+
+        .chip:hover:not(.active) {
+            border-color: var(--text-secondary);
+            color: var(--text-main);
+        }
+
+        /* Input */
+        input[type="text"] {
+            width: 100%;
+            background-color: var(--bg-page);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 10px;
+            border-radius: 8px;
+            outline: none;
+            font-size: 0.95rem;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--accent);
+        }
+
+        /* Slider */
+        .slider-container {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .slider-value {
+            font-size: 0.8rem;
+            color: var(--accent);
+            font-weight: bold;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            background: var(--border-color);
+            border-radius: 3px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            border: 2px solid var(--bg-card);
+        }
+
+        /* Button Main */
+        .btn-generate {
+            width: 100%;
+            background-color: var(--accent);
+            color: var(--accent-text);
+            border: none;
+            padding: 14px;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-top: 10px;
+        }
+
+        .btn-generate:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .btn-generate:active {
+            transform: scale(0.98);
+        }
+
+        /* Result Card */
+        .result-area {
+            display: none; /* Hidden by default */
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .excuse-text {
+            font-size: 1.05rem;
+            line-height: 1.5;
+            margin-bottom: 16px;
+            min-height: 60px;
+        }
+
+        .actions-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-action {
+            flex: 1;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: transparent;
+            color: var(--text-main);
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-action:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+            border-color: var(--text-secondary);
+        }
+
+        .follow-up-text {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px dashed var(--border-color);
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            display: none;
+        }
+
+        /* Detector */
+        .detector-bar-bg {
+            width: 100%;
+            height: 8px;
+            background-color: var(--bg-page);
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 8px 0;
+        }
+
+        .detector-bar-fill {
+            height: 100%;
+            width: 0%;
+            background-color: var(--risk-low);
+            transition: width 0.5s ease, background-color 0.5s ease;
+        }
+
+        .detector-stats {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+        }
+
+        .detector-analysis {
+            font-size: 0.9rem;
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.03);
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 5px;
+        }
+
+        .detector-question {
+            font-style: italic;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-top: 8px;
+        }
+
+        /* History */
+        .history-item {
+            padding: 10px;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+        
+        .history-item:last-child {
+            border-bottom: none;
+        }
+
+        .history-item:hover {
+            background-color: rgba(255,255,255,0.02);
+        }
+
+        .history-meta {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .clear-btn {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            background: none;
+            border: none;
+            cursor: pointer;
+            text-decoration: underline;
+            float: right;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: var(--accent);
+            color: var(--accent-text);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            z-index: 100;
+        }
+        
+        .toast.show {
+            opacity: 1;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Генератор отмазок</h1>
+
+    <!-- Settings Card -->
+    <div class="card">
+        <div>
+            <span class="label">Кому врём?</span>
+            <div class="chips-container" id="recipientChips">
+                <div class="chip active" data-val="teacher">Учитель</div>
+                <div class="chip" data-val="parents">Родители</div>
+                <div class="chip" data-val="friend">Друг</div>
+                <div class="chip" data-val="boss">Начальник</div>
+            </div>
+        </div>
+
+        <div>
+            <span class="label">Ситуация</span>
+            <div class="chips-container" id="situationChips">
+                <div class="chip active" data-val="late">Опоздание</div>
+                <div class="chip" data-val="absent">Не приду</div>
+                <div class="chip" data-val="deadline">Перенос дедлайна</div>
+                <div class="chip" data-val="noreply">Не ответил вовремя</div>
+            </div>
+        </div>
+
+        <div>
+            <input type="text" id="customDetail" placeholder="Деталь (например: кот, автобус, будильник)">
+        </div>
+
+        <div class="slider-container">
+            <div class="slider-header">
+                <span class="label" style="margin:0">Уровень реализма</span>
+                <span class="slider-value" id="realismValue">50%</span>
+            </div>
+            <input type="range" id="realismSlider" min="0" max="100" value="50">
+            <div style="font-size: 0.75rem; color: var(--text-secondary); text-align: right;" id="realismLabel">Правдоподобно</div>
+        </div>
+
+        <button class="btn-generate" id="generateBtn">Сгенерировать отмазку</button>
+    </div>
+
+    <!-- Result Card -->
+    <div class="card result-area" id="resultCard">
+        <div class="excuse-text" id="excuseText"></div>
+        <div class="actions-row">
+            <button class="btn-action" id="copyBtn">Скопировать</button>
+            <button class="btn-action" id="dobitBtn">Добить ответ</button>
+        </div>
+        <div class="follow-up-text" id="followUpText"></div>
+    </div>
+
+    <!-- Detector Card -->
+    <div class="card" id="detectorCard" style="opacity: 0.5; pointer-events: none;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="label" style="margin:0; color:var(--text-main); font-weight:bold;">Детектор палева</span>
+            <span style="font-weight:bold; font-size:1.1rem;" id="riskPercent">0%</span>
+        </div>
+        
+        <div class="detector-bar-bg">
+            <div class="detector-bar-fill" id="riskBar"></div>
+        </div>
+
+        <div class="detector-stats">
+            <span>Вероятность разоблачения</span>
+        </div>
+
+        <div class="detector-analysis">
+            <strong>Слабые места:</strong> <span id="weaknessText">-</span>
+            <div class="detector-question" id="counterQuestion">Встречный вопрос: -</div>
+        </div>
+    </div>
+
+    <!-- History Card -->
+    <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <span class="label" style="margin:0">История</span>
+            <button class="clear-btn" id="clearHistory">Очистить</button>
+        </div>
+        <div id="historyList">
+            <div style="text-align:center; color:var(--text-secondary); padding:10px; font-size:0.9rem;">Пока пусто</div>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast">Скопировано!</div>
+
+<script>
+    // --- Data & Logic ---
+
+    const state = {
+        recipient: 'teacher',
+        situation: 'late',
+        realism: 50,
+        customDetail: '',
+        lastExcuse: null
+    };
+
+    const templates = {
+        teacher: {
+            late: {
+                low: ["Извините, я проспал.", "Пробки были ужасные.", "Забыл сменку, пришлось возвращаться."],
+                mid: ["Лифт застрял между этажами, еле выбрался.", "Бабушка попросила помочь донести сумки, не мог отказать.", "Автобус сломался, ждал следующий полчаса."],
+                high: ["Меня похитили инопланетяне, но я сбежал, потому что у меня контрольная.", "Я спасал котенка с дерева, а он оказался рысью.", "Во дворе открылся портал в Нарнию, пришлось закрывать."]
+            },
+            absent: {
+                low: ["Плохо себя чувствую, температура.", "К врачу идти нужно.", "Семейные обстоятельства."],
+                mid: ["Прорвало трубу, жду аварийку.", "Отключили свет, не могу зарядить телефон для пропусков.", "Соседи сверху заливают, спасаю имущество."],
+                high: ["Меня вызвали в секретную лабораторию для тестов.", "Я случайно стал свидетелем ограбления банка, даю показания.", "Моя тень объявила забастовку и не пускает меня出门."]
+            },
+            deadline: {
+                low: ["Не успел сделать, было много других уроков.", "Сложная тема, нужно больше времени.", "Забыл про домашку."],
+                mid: ["Принтер сломался в самый неподходящий момент.", "Файл повредился, восстанавливаю из резервной копии.", "Интернет отключили во всем районе."],
+                high: ["Мою собаку взломали хакеры и удалили проект.", "Я писал работу чернилами из осьминога, они выцвели.", "Время остановилось, пока я спал, я не виноват."]
+            },
+            noreply: {
+                low: ["Не видел сообщение.", "Телефон был на беззвучном.", "Был занят."],
+                mid: ["Телефон упал в суп.", "Разрядился аккумулятор, а зарядки нет.", "Мама забрала телефон за плохие оценки."],
+                high: ["Меня призвали в армию Барселоны.", "Я был в коме, но уже очнулся.", "Мой телефон улетел в стратосферу."]
+            }
+        },
+        parents: {
+            late: {
+                low: ["Транспорт стоял.", "Засиделся у друга.", "Будильник не сработал."],
+                mid: ["Помогал бабушке перейти дорогу, их было много.", "В магазине очередь была огромная.", "Ключи забыл дома, вернулся."],
+                high: ["Меня завербовали в шпионы, я не мог говорить.", "Я пересобирал кубик Рубика, чтобы спасти вселенную.", "Меня удерживал в плену ленивый кот."]
+            },
+            absent: {
+                low: ["Остаюсь ночевать у друга.", "Едем к родственникам.", "Плохо себя чувствую."],
+                mid: ["У друга день рождения, мы празднуем до утра.", "Застрял в лифте с соседкой.", "Поездка отменилась, билетов нет."],
+                high: ["Я ушел в монастырь Шаолинь постигать дзен.", "Меня похищают цыгане, прощайте!", "Я стал невидимым и боюсь выйти из комнаты."]
+            },
+            deadline: {
+                low: ["Сложно было.", "Лень одолела.", "Не понял задание."],
+                mid: ["Компьютер обновлялся 5 часов.", "Свет мигнул и курсовая исчезла.", "Мышь съела важный листок."],
+                high: ["На меня наложили проклятие лени древние майя.", "Я писал диплом кровью дракона, её не было.", "Время текло медленнее в моей комнате."]
+            },
+            noreply: {
+                low: ["Спал.", "Не слышал.", "Играл в игры."],
+                mid: ["Телефон в стирке.", "Наушники громкие, ничего не слышу.", "Зарядка отошла."],
+                high: ["Я общаюсь телепатически, ты не принял сигнал.", "Меня окружили зомби, я молчал, чтобы выжить.", "Я в другом измерении, тут нет связи."]
+            }
+        },
+        friend: {
+            late: {
+                low: ["Ща буду, пробки.", "Проспал чуть-чуть.", "Выхожу."],
+                mid: ["Кошка легла на ноги, не могу встать.", "Нашел сотку на улице, сдавал в ломбард.", "Вспомнил, что утюг включен."],
+                high: ["Я застрял в текстурах реальности.", "Меня похитил Гоку тренироваться.", "Я ждал, когда вырастут крылья."]
+            },
+            absent: {
+                low: ["Не могу, дела.", "Денег нет.", "Лень."],
+                mid: ["Бабушка приехала, надо сидеть с ней.", "Живот скрутило после шаурмы.", "Родители отобрали ключи."],
+                high: ["Я стал президентом Антарктиды, не могу уехать.", "Мой клон заболел, заменяю его.", "Я участвую в битве экстрасенсов онлайн."]
+            },
+            deadline: {
+                low: ["Завтра точно сделаю.", "Запарился на работе.", "Забил."],
+                mid: ["Флешка сгорела от напряжения.", "Вирус удалил винду.", "Начальник заставил переделывать отчет."],
+                high: ["Искусственный интеллект захватил мой ПК.", "Я проиграл проект в покер демону.", "Черная дыра поглотила мой жесткий диск."]
+            },
+            noreply: {
+                low: ["Залип в тикток.", "Спал.", "Не заметил."],
+                mid: ["Экран разбился, не вижу сообщений.", "Телефон упал в унитаз.", "Сижу в лесу без связи."],
+                high: ["Меня стерли из истории, поэтому я не мог ответить.", "Я был в матрице.", "Мой дух покинул тело."]
+            }
+        },
+        boss: {
+            late: {
+                low: ["Извините, транспорт подвел.", "Семейные проблемы.", "Плохое самочувствие."],
+                mid: ["Авария на дороге перекрыла въезд.", "Прорвало канализацию в подъезде, не мог выйти.", "Отключили электричество, не работал домофон."],
+                high: ["Я спасал город от Годзиллы.", "Меня вызывали в ФСБ как свидетеля.", "Я попал в временную петлю этого утра."]
+            },
+            absent: {
+                low: ["Беру отгул за свой счет.", "Больничный открыл.", "Срочные дела."],
+                mid: ["Поломка водопровода, жду сантехника.", "Ребенок заболел, школа закрыта.", "Машина не заводится, эвакуатор едет 3 часа."],
+                high: ["Я нашел билет в Хогвартс, улетаю.", "Меня выбрали жертвой для ритуала друидов.", "Я случайно активировал протокол самоуничтожения офиса."]
+            },
+            deadline: {
+                low: ["Нужно уточнить ТЗ.", "Много задач одновременно.", "Не хватило данных."],
+                mid: ["Сервер упал и база недоступна.", "Коллега заболел, передаю дела.", "Программа крашится при сохранении."],
+                high: ["Хакеры из Пентагона украли исходный код.", "Я писал код на языке атлантов, переводчик сломался.", "Квантовый компьютер запутался."]
+            },
+            noreply: {
+                low: ["Был на встрече.", "Работал над задачей.", "Не видел письмо."],
+                mid: ["Почтовый сервер завис.", "Был в самолете/метро без связи.", "Телефон разрядился."],
+                high: ["Я был в глубоком трансе для повышения КПД.", "Меня похитили конкуренты.", "Я потерялся в собственном офисе."]
+            }
+        }
+    };
+
+    const followUps = {
+        teacher: ["Я все сдам завтра, честное слово!", "Может, поставите тройку авансом?", "А можно пересдать?"],
+        parents: ["Ну мам, ну пожалуйста!", "Я всё исправлю, честно!", "Это последний раз, обещаю."],
+        friend: ["С меня пиво/шаурма.", "Не дулись, я же люблю тебя.", "Давай в другой раз?"],
+        boss: ["Я задержусь сегодня, чтобы компенсировать.", "Я уже начал делать новую версию.", "Штраф вычтите из зарплаты, если так важно."]
+    };
+
+    const weaknesses = {
+        low: "Звучит слишком просто. Могут подумать, что вам лень объяснять.",
+        mid: "Классическая бытовая ситуация. Вероятность веры высокая, но скука смертельная.",
+        high: "Звучит как бред сумасшедшего. Либо поверят сразу, либо вызовут санитаров."
+    };
+
+    const questions = {
+        teacher: "А справку принесешь?",
+        parents: "А почему ты тогда в интернете онлайн?",
+        friend: "А фотку скинь, не верю.",
+        boss: "А почему об этом не предупредили заранее?"
+    };
+
+    // --- DOM Elements ---
+    const els = {
+        recipientChips: document.getElementById('recipientChips'),
+        situationChips: document.getElementById('situationChips'),
+        customDetail: document.getElementById('customDetail'),
+        realismSlider: document.getElementById('realismSlider'),
+        realismValue: document.getElementById('realismValue'),
+        realismLabel: document.getElementById('realismLabel'),
+        generateBtn: document.getElementById('generateBtn'),
+        resultCard: document.getElementById('resultCard'),
+        excuseText: document.getElementById('excuseText'),
+        copyBtn: document.getElementById('copyBtn'),
+        dobitBtn: document.getElementById('dobitBtn'),
+        followUpText: document.getElementById('followUpText'),
+        detectorCard: document.getElementById('detectorCard'),
+        riskPercent: document.getElementById('riskPercent'),
+        riskBar: document.getElementById('riskBar'),
+        weaknessText: document.getElementById('weaknessText'),
+        counterQuestion: document.getElementById('counterQuestion'),
+        historyList: document.getElementById('historyList'),
+        clearHistory: document.getElementById('clearHistory'),
+        toast: document.getElementById('toast')
+    };
+
+    // --- Initialization ---
+    function init() {
+        loadHistory();
+        updateRealismLabel(state.realism);
+        
+        // Event Listeners for Chips
+        setupChips(els.recipientChips, 'recipient');
+        setupChips(els.situationChips, 'situation');
+
+        // Slider
+        els.realismSlider.addEventListener('input', (e) => {
+            state.realism = parseInt(e.target.value);
+            els.realismValue.textContent = state.realism + '%';
+            updateRealismLabel(state.realism);
+        });
+
+        // Custom Detail
+        els.customDetail.addEventListener('input', (e) => {
+            state.customDetail = e.target.value;
+        });
+
+        // Generate
+        els.generateBtn.addEventListener('click', generateExcuse);
+
+        // Copy
+        els.copyBtn.addEventListener('click', () => {
+            const text = els.excuseText.innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                showToast();
+            });
+        });
+
+        // Dobit
+        els.dobitBtn.addEventListener('click', () => {
+            const list = followUps[state.recipient];
+            const random = list[Math.floor(Math.random() * list.length)];
+            els.followUpText.style.display = 'block';
+            els.followUpText.innerText = "P.S. " + random;
+        });
+
+        // Clear History
+        els.clearHistory.addEventListener('click', () => {
+            localStorage.removeItem('excuses_history');
+            loadHistory();
+        });
+    }
+
+    function setupChips(container, key) {
+        const chips = container.querySelectorAll('.chip');
+        chips.forEach(chip => {
+            chip.addEventListener('click', () => {
+                chips.forEach(c => c.classList.remove('active'));
+                chip.classList.add('active');
+                state[key] = chip.dataset.val;
+            });
+        });
+    }
+
+    function updateRealismLabel(val) {
+        if (val < 30) els.realismLabel.textContent = "Честно и мягко";
+        else if (val < 70) els.realismLabel.textContent = "Правдоподобно";
+        else els.realismLabel.textContent = "Абсурд и фантастика";
+    }
+
+    // --- Core Logic ---
+
+    function generateExcuse() {
+        const pool = templates[state.recipient][state.situation];
+        let category = 'mid';
+        
+        if (state.realism <= 35) category = 'low';
+        else if (state.realism >= 71) category = 'high';
+
+        // Pick random template
+        const options = pool[category];
+        let rawText = options[Math.floor(Math.random() * options.length)];
+
+        // Inject custom detail if present
+        if (state.customDetail.trim().length > 0) {
+            // Try to replace generic nouns or append
+            const detail = state.customDetail.trim();
+            // Simple heuristic: if text has "кот", replace with detail, else append context
+            if (rawText.includes("кот")) {
+                rawText = rawText.replace("кот", detail);
+            } else if (rawText.includes("собак")) {
+                rawText = rawText.replace("собак", detail);
+            } else {
+                // Append logic based on grammar (rough)
+                if (state.situation === 'late') {
+                    rawText += ` А всё из-за того, что ${detail} подвел.`;
+                } else if (state.situation === 'absent') {
+                    rawText += ` Виноват ${detail}.`;
+                } else {
+                    rawText += ` (${detail} виноват).`;
+                }
+            }
+        }
+
+        // Check repeat
+        if (rawText === state.lastExcuse) {
+            // Force different one if possible (simple retry logic simulation)
+            rawText = options[(options.indexOf(rawText) + 1) % options.length];
+             if (state.customDetail.trim().length > 0) rawText += ` (опять этот ${state.customDetail}!)`;
+        }
+        state.lastExcuse = rawText;
+
+        // Render
+        els.excuseText.innerText = rawText;
+        els.resultCard.style.display = 'flex';
+        els.followUpText.style.display = 'none';
+        
+        // Scroll to result
+        els.resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+        // Update Detector
+        updateDetector(category);
+
+        // Save History
+        saveToHistory(rawText);
+    }
+
+    function updateDetector(category) {
+        els.detectorCard.style.opacity = '1';
+        els.detectorCard.style.pointerEvents = 'auto';
+
+        // Calculate Risk
+        // Base risk depends on realism level
+        let baseRisk = 0;
+        if (category === 'low') baseRisk = 15;
+        if (category === 'mid') baseRisk = 40;
+        if (category === 'high') baseRisk = 85;
+
+        // Modifier by Recipient
+        const recipientMod = {
+            'teacher': 1.2, // Strict
+            'parents': 1.0,
+            'friend': 0.6,  // Chill
+            'boss': 1.3     // Very strict
+        };
+
+        let finalRisk = Math.min(100, Math.round(baseRisk * recipientMod[state.recipient]));
+        
+        // Animate Bar
+        els.riskBar.style.width = finalRisk + '%';
+        els.riskPercent.innerText = finalRisk + '%';
+
+        // Color Logic
+        let color = '#22C55E';
+        if (finalRisk > 35) color = '#F59E0B';
+        if (finalRisk > 70) color = '#EF4444';
+        els.riskBar.style.backgroundColor = color;
+        els.riskPercent.style.color = color;
+
+        // Text Analysis
+        els.weaknessText.innerText = weaknesses[category];
+        els.counterQuestion.innerText = "Встречный вопрос: " + questions[state.recipient];
+    }
+
+    // --- History Management ---
+
+    function saveToHistory(text) {
+        let history = JSON.parse(localStorage.getItem('excuses_history') || '[]');
+        const newItem = {
+            text: text,
+            date: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+            recipient: state.recipient,
+            risk: els.riskPercent.innerText
+        };
+        
+        history.unshift(newItem);
+        if (history.length > 5) history.pop();
+        
+        localStorage.setItem('excuses_history', JSON.stringify(history));
+        loadHistory();
+    }
+
+    function loadHistory() {
+        const history = JSON.parse(localStorage.getItem('excuses_history') || '[]');
+        els.historyList.innerHTML = '';
+
+        if (history.length === 0) {
+            els.historyList.innerHTML = '<div style="text-align:center; color:var(--text-secondary); padding:10px; font-size:0.9rem;">Пока пусто</div>';
+            return;
+        }
+
+        const labels = {
+            teacher: 'Учителю', parents: 'Родителям', friend: 'Другу', boss: 'Боссу'
+        };
+
+        history.forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'history-item';
+            div.innerHTML = `
+                <div class="history-meta">
+                    <span>${labels[item.recipient] || item.recipient}</span>
+                    <span>${item.date} • Риск: ${item.risk}</span>
+                </div>
+                <div>${item.text}</div>
+            `;
+            // Click to restore
+            div.addEventListener('click', () => {
+                els.excuseText.innerText = item.text;
+                els.resultCard.style.display = 'flex';
+                els.resultCard.scrollIntoView({ behavior: 'smooth' });
+            });
+            els.historyList.appendChild(div);
+        });
+    }
+
+    function showToast() {
+        els.toast.classList.add('show');
+        setTimeout(() => {
+            els.toast.classList.remove('show');
+        }, 2000);
+    }
+
+    // Run
+    init();
+
+</script>
+</body>
+</html>
